@@ -92,6 +92,8 @@
 </style>
 </head>
 <body class="arcade-grid">
+<input id="customFaceInput" type="file" accept="image/*" class="hidden" />
+
 
   <!-- GLOBAL SOUND TOGGLE -->
   <button id="muteBtn" title="Toggle Sound & Voice"
@@ -384,11 +386,17 @@
       outfitSub: '#f8fafc',  // white kurta
       sash: '#22c55e',
       tie: null,
-      superName: 'Lotus Energy Beam',
+      superName: 'Sudarshan Chakra Spin',
       superColor: '#facc15',
       superColor2: '#f97316',
-      superType: 'beam',
+      superType: 'chakra',
       dialogue: 'Angen Ghatram, Nani Nagakaram!',
+      dialogues: [
+        'Angen Ghatram, Nani Nagakaram!',
+        'Main Pradhan Mantri nahi, Pradhan Sevak hoon!',
+        'Zero Defect, Zero Effect — Make in India!',
+        'Main patthar par lakeer karna jaanta hoon!'
+      ],
       voiceLang: 'hi-IN',
       voicePitch: 0.9,
       voiceRate: 1.0,
@@ -412,7 +420,13 @@
       superColor: '#facc15',
       superColor2: '#ea580c',
       superType: 'bulldozer',
-      dialogue: 'Bulldozer Baba aa gaye! Sab set!',
+      dialogue: 'Mitti mein mila dunga!',
+      dialogues: [
+        'Mitti mein mila dunga!',
+        'Bulldozer Baba aa gaye! Sab set!',
+        'Jab tak todenge nahi, tab tak chhodenge nahi!',
+        'Sabka saath, sabka vikas!'
+      ],
       voiceLang: 'hi-IN',
       voicePitch: 0.95,
       voiceRate: 1.05,
@@ -437,6 +451,10 @@
       superColor2: '#0284c7',
       superType: 'storm',
       dialogue: 'Khela Hobe! Ekdom Khela Hobe!',
+      dialogues: [
+        'Khela Hobe! Ekdom Khela Hobe!',
+        'Duronto Khela Hobe!'
+      ],
       voiceLang: 'en-IN',
       voicePitch: 1.25,
       voiceRate: 1.12,
@@ -461,6 +479,11 @@
       superColor2: '#facc15',
       superType: 'lightning',
       dialogue: 'Sab Free! 200 Unit Bijli Maaf!',
+      dialogues: [
+        'Sab Free! 200 Unit Bijli Maaf!',
+        'Modi ji, aap humein is janam mein nahi hara sakte!',
+        'Main ek aam aadmi hoon!'
+      ],
       voiceLang: 'hi-IN',
       voicePitch: 1.05,
       voiceRate: 1.08,
@@ -482,7 +505,12 @@
       superColor: '#facc15',
       superColor2: '#ef4444',
       superType: 'wall',
-      dialogue: "It's gonna be HUGE! You're Fired!",
+      dialogue: "Make America Great Again!",
+      dialogues: [
+        "Make America Great Again!",
+        "America First! It's gonna be HUGE!",
+        "You're Fired!"
+      ],
       voiceLang: 'en-US',
       voicePitch: 0.85,
       voiceRate: 0.95,
@@ -505,6 +533,10 @@
       superColor2: '#3b82f6',
       superType: 'frost',
       dialogue: 'Da! Power is absolute!',
+      dialogues: [
+        'Da! Power is absolute!',
+        'Strength speaks louder!'
+      ],
       voiceLang: 'en-GB',
       voicePitch: 0.72,
       voiceRate: 0.9,
@@ -527,6 +559,10 @@
       superColor2: '#facc15',
       superType: 'dragon',
       dialogue: 'Red Dragon, Rise Now!',
+      dialogues: [
+        'Red Dragon, Rise Now!',
+        'Steady progress, rising power!'
+      ],
       voiceLang: 'en-US',
       voicePitch: 0.82,
       voiceRate: 0.92,
@@ -549,12 +585,67 @@
       superColor2: '#f43f5e',
       superType: 'tricolor',
       dialogue: "C'est Magnifique! Liberté Strike!",
+      dialogues: [
+        "C'est Magnifique! Liberté Strike!",
+        "Back to the negotiation table!"
+      ],
       voiceLang: 'fr-FR',
       voicePitch: 1.0,
       voiceRate: 1.02,
       stats: { speed: 1.12, power: 1.0, hp: 102 }
     }
   ];
+
+  // ===================== CUSTOM FACE PHOTO SUPPORT =====================
+  // Users can upload any face photo (saved in localStorage) for any leader.
+  const customFaces = {};
+  const customFaceImgs = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem('wlc_custom_faces_v1') || '{}');
+    Object.keys(saved).forEach(k => {
+      if (typeof saved[k] === 'string' && saved[k].startsWith('data:image/')) {
+        customFaces[k] = saved[k];
+        const im = new Image();
+        im.src = saved[k];
+        customFaceImgs[k] = im;
+      }
+    });
+  } catch (e) {}
+
+  function saveCustomFaces() {
+    try { localStorage.setItem('wlc_custom_faces_v1', JSON.stringify(customFaces)); } catch (e) {}
+  }
+
+  function setCustomFace(id, dataUrl) {
+    customFaces[id] = dataUrl;
+    const im = new Image();
+    im.onload = () => { if (matchState !== 'menu') render(); };
+    im.src = dataUrl;
+    customFaceImgs[id] = im;
+    saveCustomFaces();
+    renderMenu();
+  }
+
+  function clearCustomFace(id) {
+    delete customFaces[id];
+    delete customFaceImgs[id];
+    saveCustomFaces();
+    renderMenu();
+  }
+
+  function pickDialogue(def) {
+    if (Array.isArray(def.dialogues) && def.dialogues.length > 0) {
+      return def.dialogues[Math.floor(Math.random() * def.dialogues.length)];
+    }
+    return def.dialogue;
+  }
+
+  function openFacePicker(id) {
+    const inp = document.getElementById('customFaceInput');
+    inp.dataset.targetId = id;
+    inp.value = '';
+    inp.click();
+  }
 
   // ===================== SOUND ENGINE (Web Audio API) =====================
   const Sound = (() => {
@@ -600,12 +691,12 @@
       } catch (e) {}
     }
 
-    function speak(fighter) {
+    function speak(fighter, overrideText) {
       if (muted) return;
       try {
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(fighter.dialogue);
+          const u = new SpeechSynthesisUtterance(overrideText || fighter.dialogue);
           u.lang = fighter.voiceLang || 'en-IN';
           u.pitch = fighter.voicePitch || 1.0;
           u.rate = fighter.voiceRate || 1.0;
@@ -650,6 +741,9 @@
 
   // ===================== MINI SVG PORTRAIT FOR SELECT SCREEN =====================
   function portraitSVG(f) {
+    if (customFaces[f.id]) {
+      return `<img src="${customFaces[f.id]}" alt="${f.short}" class="h-full w-full object-cover object-top" />`;
+    }
     const hairPath = f.hairStyle === 'swoop'
       ? `<path d="M12 22 C14 7, 46 6, 48 20 C38 14, 24 14, 12 22 Z" fill="${f.hair}"/>`
       : f.hairStyle === 'bun'
@@ -751,17 +845,30 @@
         : '';
       return `
         <button data-fid="${f.id}" class="fighter-card ${cls} flex items-center gap-2 rounded-2xl border-2 bg-slate-900/85 p-2 text-left">
-          <div class="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-slate-800">${portraitSVG(f)}</div>
+          <div class="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-slate-800">
+            ${portraitSVG(f)}
+          </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-1">
               <span class="truncate text-xs font-black text-white">${f.short}</span>
               ${badge}
             </div>
             <div class="text-[10px] font-semibold text-slate-400 truncate">${f.role}</div>
-            <div class="text-[9px] font-bold text-amber-300/90 truncate">⚡ ${f.superName}</div>
+            <div class="flex items-center justify-between gap-1 mt-0.5">
+              <span class="text-[9px] font-bold text-amber-300/90 truncate">⚡ ${f.superName}</span>
+              <span data-upload="${f.id}" title="Upload Face Photo" class="cursor-pointer rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-cyan-200 hover:bg-cyan-500/30">📷</span>
+            </div>
           </div>
         </button>`;
     }).join('');
+
+    rosterGrid.querySelectorAll('[data-upload]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        Sound.click();
+        openFacePicker(el.dataset.upload);
+      });
+    });
 
     rosterGrid.querySelectorAll('button[data-fid]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -896,10 +1003,10 @@
   function hideBanner() { document.getElementById('centerBanner').classList.add('hidden'); }
 
   let dialogueTimeout = null;
-  function showDialogue(fighter) {
+  function showDialogue(fighter, text) {
     const ov = document.getElementById('dialogueOverlay');
     document.getElementById('dialogueSpeaker').textContent = `${fighter.def.flag} ${fighter.def.name} • ${fighter.def.superName}`;
-    document.getElementById('dialogueQuote').textContent = `"${fighter.def.dialogue}"`;
+    document.getElementById('dialogueQuote').textContent = `"${text || fighter.def.dialogue}"`;
     document.getElementById('dialogueCard').style.borderColor = fighter.def.superColor;
     ov.classList.remove('hidden', 'speech-pop');
     void ov.offsetWidth; // restart animation
@@ -1071,26 +1178,31 @@
       superFlash = 0.5;
       superFlashColor = f.def.superColor;
       addShake(14, 0.5);
+      const superLine = pickDialogue(f.def);
       Sound.superBoom();
-      Sound.speak(f.def);
-      showDialogue(f);
-      spawnParticles(f.x, f.y - 70, f.def.superColor, 34, 420);
+      Sound.speak(f.def, superLine);
+      showDialogue(f, superLine);
+      spawnParticles(f.x, f.y - 70, f.def.superColor, 42, 480);
 
       // Launch signature super projectile
       const dir = f.facing;
+      const st = f.def.superType;
+      const isBulldozer = st === 'bulldozer';
+      const isChakra = st === 'chakra';
       projectiles.push({
         owner: idx,
-        x: f.x + dir * 55,
-        y: f.y - 68,
-        vx: dir * (f.def.superType === 'bulldozer' ? 560 : 720),
+        x: f.x + dir * (isBulldozer ? 75 : 55),
+        y: isBulldozer ? GROUND_Y - 52 : f.y - 72,
+        vx: dir * (isBulldozer ? 510 : isChakra ? 660 : 720),
         dir,
-        type: f.def.superType,
+        type: st,
         color: f.def.superColor,
         color2: f.def.superColor2,
-        damage: 28 * f.def.stats.power,
-        width: f.def.superType === 'wall' ? 95 : 120,
-        height: f.def.superType === 'beam' ? 74 : 92,
-        life: 1.9,
+        damage: (isChakra || isBulldozer ? 32 : 28) * f.def.stats.power,
+        width: isBulldozer ? 175 : isChakra ? 115 : st === 'wall' ? 110 : 130,
+        height: isBulldozer ? 105 : isChakra ? 115 : 100,
+        life: 2.2,
+        age: 0,
         hit: false
       });
       updateHUD();
@@ -1592,6 +1704,20 @@
     // ---- Head ----
     ctx.save();
     ctx.translate(2, -126 + bob);
+    const customImg = customFaceImgs[d.id];
+    if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, -2, 31, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(customImg, -33, -35, 66, 66);
+      ctx.restore();
+      ctx.strokeStyle = flashWhite ? '#ffffff' : (f.state === 'super' ? d.superColor : '#0f172a');
+      ctx.lineWidth = f.state === 'super' ? 4.5 : 3;
+      ctx.beginPath(); ctx.arc(0, -2, 31, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    } else {
     ctx.fillStyle = flashWhite ? '#ffffff' : d.skin;
     ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.stroke();
@@ -1642,6 +1768,7 @@
       ctx.beginPath(); ctx.moveTo(4, 11); ctx.lineTo(16, 10); ctx.stroke();
     }
     ctx.restore();
+    }
 
     // ---- Arms & Boxing Gloves ----
     const armColor = flashWhite ? '#ffffff' : d.outfitMain;
@@ -1679,45 +1806,200 @@
   }
 
   function drawProjectile(p) {
+    p.age = (p.age || 0) + 0.016;
+    const t = p.age;
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.scale(p.dir, 1);
 
-    if (p.type === 'bulldozer') {
-      // Stylized comic Bulldozer!
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.roundRect(-45, -24, 68, 44, 8); ctx.fill();
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-20, -44, 30, 22);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-14, -38, 18, 12);
-      // Dozer blade
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath(); ctx.moveTo(26, -34); ctx.lineTo(50, -28); ctx.lineTo(56, 22); ctx.lineTo(26, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Treads
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.roundRect(-46, 12, 72, 22, 11); ctx.fill(); ctx.stroke();
-    } else if (p.type === 'wall') {
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.roundRect(-38, -56, 76, 112, 6); ctx.fill();
-      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.5;
-      for (let y = -36; y <= 36; y += 22) {
-        ctx.beginPath(); ctx.moveTo(-36, y); ctx.lineTo(36, y); ctx.stroke();
+    if (p.type === 'chakra') {
+      // Blazing spinning Sudarshan Chakra!
+      const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 82);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.35, '#facc15');
+      glow.addColorStop(0.7, '#f97316aa');
+      glow.addColorStop(1, '#f9731600');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 0, 82, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.rotate(t * 18);
+      // Outer serrated blades
+      const teeth = 16;
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#c2410c';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a1 = (i / teeth) * Math.PI * 2;
+        const a2 = ((i + 0.45) / teeth) * Math.PI * 2;
+        const a3 = ((i + 0.78) / teeth) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(Math.cos(a1) * 42, Math.sin(a1) * 42);
+        else ctx.lineTo(Math.cos(a1) * 42, Math.sin(a1) * 42);
+        ctx.lineTo(Math.cos(a2) * 62, Math.sin(a2) * 62);
+        ctx.lineTo(Math.cos(a3) * 42, Math.sin(a3) * 42);
       }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Golden lotus ring
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4; ctx.stroke();
+
+      // Spokes
+      ctx.strokeStyle = '#fffbeb'; ctx.lineWidth = 3.5;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 30, Math.sin(a) * 30); ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (p.type === 'bulldozer') {
+      // Giant heavy JCB-style Bulldozer crushing across the arena!
+      // Exhaust smoke puffs
+      for (let i = 0; i < 3; i++) {
+        const sx = -58 - i * 18 - ((t * 40 + i * 10) % 24);
+        const sy = -58 - i * 12;
+        ctx.fillStyle = `rgba(148,163,184,${0.5 - i * 0.14})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 12 + i * 4, 0, Math.PI * 2); ctx.fill();
+      }
+      // Exhaust pipe
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-56, -54, 10, 32);
+      // Main chassis
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.roundRect(-72, -32, 106, 62, 10); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4.5; ctx.stroke();
+      // Black hazard stripe
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-70, 6, 102, 12);
+      ctx.fillStyle = '#facc15';
+      for (let x = -66; x < 28; x += 20) ctx.fillRect(x, 6, 10, 12);
+      // Cabin
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.roundRect(-40, -64, 52, 34, 6); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-31, -56, 34, 20);
+      // Flashing beacon
+      const beaconOn = Math.floor(t * 14) % 2 === 0;
+      ctx.fillStyle = beaconOn ? '#fb923c' : '#fde047';
+      ctx.beginPath(); ctx.arc(-14, -71, 8, 0, Math.PI * 2); ctx.fill();
+      // Hydraulic arm & massive front steel blade
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(24, 10); ctx.lineTo(54, -4); ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(42, -46);
+      ctx.lineTo(74, -36);
+      ctx.quadraticCurveTo(92, 0, 82, 42);
+      ctx.lineTo(46, 42);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Animated steel treads
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(-72, 22, 112, 32, 16); ctx.fill();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 3; ctx.stroke();
+      const wheelOff = (t * 80) % 22;
+      ctx.fillStyle = '#64748b';
+      for (let x = -54; x <= 26; x += 26) {
+        ctx.beginPath(); ctx.arc(x, 38, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(x + Math.cos(wheelOff) * 3, 38 + Math.sin(wheelOff) * 3, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#64748b';
+      }
+    } else if (p.type === 'storm') {
+      // Khela Hobe Cyclone + Flying Footballs!
+      ctx.fillStyle = '#38bdf866';
+      for (let i = 0; i < 6; i++) {
+        const y = -58 + i * 22;
+        const rx = 56 - i * 6 + Math.sin(t * 20 + i) * 8;
+        ctx.beginPath(); ctx.ellipse(0, y, rx, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.5; ctx.stroke();
+      }
+      // Flying footballs
+      for (let i = 0; i < 2; i++) {
+        const a = t * 12 + i * Math.PI;
+        const bx = Math.cos(a) * 42, by = Math.sin(a) * 30 - 10;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (p.type === 'lightning') {
+      // Free Bijli Thunderbolt!
+      const glow = ctx.createRadialGradient(0, 0, 10, 0, 0, 75);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.5, '#facc15');
+      glow.addColorStop(1, '#38bdf800');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 0, 75, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(10, -78); ctx.lineTo(-22, -6); ctx.lineTo(8, -6);
+      ctx.lineTo(-14, 72); ctx.lineTo(36, -16); ctx.lineTo(6, -16); ctx.lineTo(32, -78);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (p.type === 'wall') {
+      // Giant Golden Tariff Wall
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.roundRect(-48, -66, 96, 132, 8); ctx.fill();
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 3;
+      for (let y = -44; y <= 44; y += 22) {
+        ctx.beginPath(); ctx.moveTo(-46, y); ctx.lineTo(46, y); ctx.stroke();
+      }
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★ ★ ★', 0, -2);
+    } else if (p.type === 'frost') {
+      // Frost Ice Shards Wave
+      const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, 70);
+      grad.addColorStop(0, '#ecfeff'); grad.addColorStop(0.5, '#22d3ee'); grad.addColorStop(1, '#3b82f600');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#cffafe'; ctx.strokeStyle = '#0e7490'; ctx.lineWidth = 3;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 22 - 16, 48);
+        ctx.lineTo(i * 22 + 18, -52 + Math.abs(i) * 18);
+        ctx.lineTo(i * 22 + 24, 48);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    } else if (p.type === 'dragon') {
+      // Serpentine Red Dragon Energy Wave
+      const grad = ctx.createRadialGradient(0, 0, 12, 0, 0, 80);
+      grad.addColorStop(0, '#fef08a'); grad.addColorStop(0.45, '#ef4444'); grad.addColorStop(1, '#991b1b00');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.ellipse(-10, 0, 84, 52, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-64, -18); ctx.quadraticCurveTo(-18, -46, 52, -16);
+      ctx.lineTo(74, 0); ctx.lineTo(48, 22); ctx.quadraticCurveTo(-18, 42, -64, 18);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(28, -8, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (p.type === 'tricolor') {
+      // Liberté Tricolor Triple Crescent Strike
+      const cols = ['#2563eb', '#ffffff', '#e11d48'];
+      cols.forEach((c, idx) => {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = 11;
+        ctx.beginPath();
+        ctx.arc(-18 + idx * 20, 0, 48 - idx * 4, -1.15, 1.15);
+        ctx.stroke();
+      });
     } else {
-      // Energy Beam / Wave / Bolt / Dragon / Lotus
       const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, 70);
       grad.addColorStop(0, '#ffffff');
       grad.addColorStop(0.45, p.color);
       grad.addColorStop(1, p.color2 + '00');
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.ellipse(0, 0, 78, 46, 0, 0, Math.PI * 2); ctx.fill();
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(10, 0, 26, -1.2, 1.2); ctx.stroke();
     }
     ctx.restore();
   }
@@ -1887,6 +2169,19 @@
     resizeCanvas();
   });
 })();
+
+  document.getElementById('customFaceInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    const targetId = e.target.dataset.targetId;
+    if (!file || !targetId) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (typeof ev.target.result === 'string') {
+        setCustomFace(targetId, ev.target.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
 </script>
 </body>
 </html>
